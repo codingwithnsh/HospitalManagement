@@ -1,0 +1,17 @@
+# Configuration file template for Hospital Management System
+# Copy this file to config.ini and set your own passwords
+# WARNING: Never commit config.ini with real passwords to version control!
+
+[Authentication]
+# Change these passwords in production!
+admin_password = your_admin_password_here
+staff_password = your_staff_password_here
+
+[Files]
+doctor_file = doctorDetails.csv
+patient_file = patientDetails.csv
+staff_file = staffDetails.csv
+
+[Settings]
+# Set to True to enable debug mode
+debug_mode = False
