@@ -310,22 +310,26 @@ def showAll(filename, sortCol=None, descending=False):
         print(f"Error displaying records: {e}")
 
 def searchByField(filename, header):
-    ensureheader(filename, header)
-    printSubheader("Search Record")
-    print(f"Fields: {', '.join(header)}")
-    field = input("Field to search by: ").strip()
-    if field not in header:
-        print("Invalid field name.")
-        return
-    value = input(f"Value to search in {field}: ").strip()
-    with open(filename, 'r') as f:
-        reader = csv.DictReader(f)
-        results = [row for row in reader if row.get(field, "").strip().lower() == value.lower()]
-        if results:
-            print(tabulate([ [r[h] for h in header] for r in results], headers=header, tablefmt="fancy_grid", showindex=True))
-            print(f"Total found: {len(results)}")
-        else:
-            print("No matching record found.")
+    """Search records by any field."""
+    try:
+        ensureheader(filename, header)
+        printSubheader("Search Record")
+        print(f"Fields: {', '.join(header)}")
+        field = input("Field to search by: ").strip()
+        if field not in header:
+            print("Invalid field name.")
+            return
+        value = input(f"Value to search in {field}: ").strip()
+        with open(filename, 'r') as f:
+            reader = csv.DictReader(f)
+            results = [row for row in reader if row.get(field, "").strip().lower() == value.lower()]
+            if results:
+                print(tabulate([ [r[h] for h in header] for r in results], headers=header, tablefmt="fancy_grid", showindex=True))
+                print(f"Total found: {len(results)}")
+            else:
+                print("No matching record found.")
+    except Exception as e:
+        print(f"Error searching records: {e}")
 
 def updateRecord(filename, idCol, idVal, header):
     """Update a record in the CSV file."""
@@ -368,38 +372,46 @@ def updateRecord(filename, idCol, idVal, header):
         print(f"Error updating record: {e}")
 
 def deleteDoctorRecord():
-    ensureheader(doctorFile, doctorHeader)
-    printSubheader("Delete Doctor Record")
-    id_val = input("Enter DoctorID to delete: ").strip()
-    with open(doctorFile, 'r') as f:
-        rows = list(csv.reader(f))
-    deleted = False
-    with open(doctorFile, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(doctorHeader)
-        for row in rows[1:]:
-            if row and row[doctorHeader.index("DoctorID")].strip() != id_val:
-                writer.writerow(row)
-            else:
-                deleted = True
-    print("Record deleted." if deleted else "No matching record found.")
+    """Delete a doctor record by ID."""
+    try:
+        ensureheader(doctorFile, doctorHeader)
+        printSubheader("Delete Doctor Record")
+        id_val = input("Enter DoctorID to delete: ").strip()
+        with open(doctorFile, 'r') as f:
+            rows = list(csv.reader(f))
+        deleted = False
+        with open(doctorFile, 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(doctorHeader)
+            for row in rows[1:]:
+                if row and row[doctorHeader.index("DoctorID")].strip() != id_val:
+                    writer.writerow(row)
+                else:
+                    deleted = True
+        print("Record deleted." if deleted else "No matching record found.")
+    except Exception as e:
+        print(f"Error deleting doctor record: {e}")
 
 def deleteStaffRecord():
-    ensureheader(staffFile, staffHeader)
-    printSubheader("Delete Staff Record")
-    id_val = input("Enter StaffID to delete: ").strip()
-    with open(staffFile, 'r') as f:
-        rows = list(csv.reader(f))
-    deleted = False
-    with open(staffFile, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(staffHeader)
-        for row in rows[1:]:
-            if row and row[staffHeader.index("StaffID")].strip() != id_val:
-                writer.writerow(row)
-            else:
-                deleted = True
-    print("Record deleted." if deleted else "No matching record found.")
+    """Delete a staff record by ID."""
+    try:
+        ensureheader(staffFile, staffHeader)
+        printSubheader("Delete Staff Record")
+        id_val = input("Enter StaffID to delete: ").strip()
+        with open(staffFile, 'r') as f:
+            rows = list(csv.reader(f))
+        deleted = False
+        with open(staffFile, 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(staffHeader)
+            for row in rows[1:]:
+                if row and row[staffHeader.index("StaffID")].strip() != id_val:
+                    writer.writerow(row)
+                else:
+                    deleted = True
+        print("Record deleted." if deleted else "No matching record found.")
+    except Exception as e:
+        print(f"Error deleting staff record: {e}")
 
 def getDoctorDetails():
     ensureheader(doctorFile, doctorHeader)
