@@ -1,6 +1,9 @@
 # CSV Data Files
 *.csv
 
+# Configuration files with sensitive data
+config.ini
+
 # Python
 __pycache__/
 *.py[cod]
