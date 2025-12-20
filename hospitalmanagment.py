@@ -7,6 +7,7 @@ Created on Mon Aug  4 23:22:53 2025
 
 import csv
 import os
+import sys
 import getpass
 from tabulate import tabulate
 
@@ -22,19 +23,27 @@ adminPassword = "hospital123"
 staffPassword = "staff123"
 
 def ensureheader(filename, header):
-    if not os.path.exists(filename):
-        with open(filename, 'w', newline='') as f:
-            csv.writer(f).writerow(header)
-        return
-    with open(filename, 'r', newline='') as f:
-        reader = list(csv.reader(f))
-    if not reader or reader[0] != header:
-        with open(filename, 'w', newline='') as f:
-            writer = csv.writer(f)
-            writer.writerow(header)
-            for row in reader:
-                if row != header and row:  # Avoid duplicate header or empty rows
-                    writer.writerow(row)
+    """Ensure CSV file exists with proper header."""
+    try:
+        if not os.path.exists(filename):
+            with open(filename, 'w', newline='') as f:
+                csv.writer(f).writerow(header)
+            return
+        with open(filename, 'r', newline='') as f:
+            reader = list(csv.reader(f))
+        if not reader or reader[0] != header:
+            with open(filename, 'w', newline='') as f:
+                writer = csv.writer(f)
+                writer.writerow(header)
+                for row in reader:
+                    if row != header and row:  # Avoid duplicate header or empty rows
+                        writer.writerow(row)
+    except PermissionError:
+        print(f"Error: Permission denied to access {filename}")
+        sys.exit(1)
+    except Exception as e:
+        print(f"Error initializing file {filename}: {e}")
+        sys.exit(1)
 
 def printHeader(title):
     print("\n" + "=" * 50)
@@ -264,31 +273,41 @@ def showHeader(filename):
         print(f"Header of {filename}: {header}")
 
 def addRow(filename, row):
-    ensureheader(filename, {
-        staffFile: staffHeader,
-        doctorFile: doctorHeader,
-        patientFile: patientHeader,
-    }[filename])
-    with open(filename, 'a', newline='') as f:
-        csv.writer(f).writerow(row)
-    print(f"New entry added to {filename}.")
+    """Add a new row to the CSV file."""
+    try:
+        ensureheader(filename, {
+            staffFile: staffHeader,
+            doctorFile: doctorHeader,
+            patientFile: patientHeader,
+        }[filename])
+        with open(filename, 'a', newline='') as f:
+            csv.writer(f).writerow(row)
+        print(f"New entry added to {filename}.")
+    except Exception as e:
+        print(f"Error adding record: {e}")
+        return False
+    return True
 
 def showAll(filename, sortCol=None, descending=False):
-    ensureheader(filename, {
-        staffFile: staffHeader,
-        doctorFile: doctorHeader,
-        patientFile: patientHeader,
-    }[filename])
-    with open(filename, 'r') as f:
-        reader = list(csv.reader(f))
-    if not reader or len(reader) < 2:
-        print("No records found.")
-        return
-    header, records = reader[0], reader[1:]
-    if sortCol and sortCol in header:
-        idx = header.index(sortCol)
-        records.sort(key=lambda x: x[idx], reverse=descending)
-    print(tabulate(records, headers=header, tablefmt="fancy_grid", showindex=True))
+    """Display all records from a CSV file."""
+    try:
+        ensureheader(filename, {
+            staffFile: staffHeader,
+            doctorFile: doctorHeader,
+            patientFile: patientHeader,
+        }[filename])
+        with open(filename, 'r') as f:
+            reader = list(csv.reader(f))
+        if not reader or len(reader) < 2:
+            print("No records found.")
+            return
+        header, records = reader[0], reader[1:]
+        if sortCol and sortCol in header:
+            idx = header.index(sortCol)
+            records.sort(key=lambda x: x[idx], reverse=descending)
+        print(tabulate(records, headers=header, tablefmt="fancy_grid", showindex=True))
+    except Exception as e:
+        print(f"Error displaying records: {e}")
 
 def searchByField(filename, header):
     ensureheader(filename, header)
@@ -309,40 +328,44 @@ def searchByField(filename, header):
             print("No matching record found.")
 
 def updateRecord(filename, idCol, idVal, header):
-    ensureheader(filename, header)
-    with open(filename, 'r') as f:
-        rows = list(csv.reader(f))
-    updated = False
-    with open(filename, 'w', newline='') as f:
-        writer = csv.writer(f)
-        writer.writerow(header)
-        for row in rows[1:]:
-            if row and row[header.index(idCol)].strip() == str(idVal).strip():
-                print("Fields to update:")
-                for idx, colname in enumerate(header[1:], 1):
-                    print(f"{idx}: {colname}")
-                fieldChoice = input("Choose field number or 'all' to update all: ")
-                updates = {}
-                if fieldChoice == 'all':
-                    for col in header[1:]:
-                        val = input(f"New value for {col}: ")
-                        updates[col] = val
-                else:
-                    try:
-                        idx = int(fieldChoice)
-                        col = header[idx]
-                        val = input(f"New value for {col}: ")
-                        updates[col] = val
-                    except Exception:
-                        print("Invalid field choice.")
-                        writer.writerow(row)
-                        continue
-                for key, val in updates.items():
-                    if key in header:
-                        row[header.index(key)] = str(val)
-                updated = True
-            writer.writerow(row)
-    print("Record updated." if updated else "No record found.")
+    """Update a record in the CSV file."""
+    try:
+        ensureheader(filename, header)
+        with open(filename, 'r') as f:
+            rows = list(csv.reader(f))
+        updated = False
+        with open(filename, 'w', newline='') as f:
+            writer = csv.writer(f)
+            writer.writerow(header)
+            for row in rows[1:]:
+                if row and row[header.index(idCol)].strip() == str(idVal).strip():
+                    print("Fields to update:")
+                    for idx, colname in enumerate(header[1:], 1):
+                        print(f"{idx}: {colname}")
+                    fieldChoice = input("Choose field number or 'all' to update all: ")
+                    updates = {}
+                    if fieldChoice == 'all':
+                        for col in header[1:]:
+                            val = input(f"New value for {col}: ")
+                            updates[col] = val
+                    else:
+                        try:
+                            idx = int(fieldChoice)
+                            col = header[idx]
+                            val = input(f"New value for {col}: ")
+                            updates[col] = val
+                        except (ValueError, IndexError):
+                            print("Invalid field choice.")
+                            writer.writerow(row)
+                            continue
+                    for key, val in updates.items():
+                        if key in header:
+                            row[header.index(key)] = str(val)
+                    updated = True
+                writer.writerow(row)
+        print("Record updated." if updated else "No record found.")
+    except Exception as e:
+        print(f"Error updating record: {e}")
 
 def deleteDoctorRecord():
     ensureheader(doctorFile, doctorHeader)
